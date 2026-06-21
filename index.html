@@ -1,0 +1,317 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Manajemen Pesantren</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for Laporan/Dashboard -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pesantren: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans antialiased overflow-hidden">
+
+    <!-- Toast Notification (Replacement for alert) -->
+    <div id="toast" class="fixed top-5 right-5 z-50 transform transition-all duration-300 translate-y-[-150%] opacity-0 bg-white border-l-4 shadow-lg p-4 rounded-md flex items-center min-w-[300px]">
+        <div id="toast-icon" class="mr-3 text-lg"></div>
+        <div>
+            <h4 id="toast-title" class="font-bold text-sm">Notifikasi</h4>
+            <p id="toast-message" class="text-sm text-gray-600"></p>
+        </div>
+    </div>
+
+    <!-- ================= LOGIN VIEW ================= -->
+    <div id="view-login" class="min-h-screen flex items-center justify-center bg-pesantren-50 fade-in">
+        <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-100">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-pesantren-600 text-white rounded-full flex items-center justify-center mx-auto mb-4 text-3xl shadow-lg">
+                    <i class="fa-solid fa-mosque"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-gray-800">SIM Pesantren</h1>
+                <p class="text-sm text-gray-500">Sistem Informasi Manajemen Terpadu</p>
+            </div>
+
+            <form id="form-login" onsubmit="handleLogin(event)">
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Username</label>
+                    <div class="relative">
+                        <i class="fa-regular fa-user absolute left-3 top-3 text-gray-400"></i>
+                        <input type="text" id="username" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pesantren-500 transition" placeholder="Masukkan username" required value="admin">
+                    </div>
+                </div>
+                <div class="mb-5">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Password</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3 top-3 text-gray-400"></i>
+                        <input type="password" id="password" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pesantren-500 transition" placeholder="Masukkan password" required value="password">
+                    </div>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Login Sebagai</label>
+                    <select id="role" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pesantren-500 bg-white">
+                        <option value="admin">Admin / Tata Usaha</option>
+                        <option value="guru">Guru / Ustadz</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full bg-pesantren-600 hover:bg-pesantren-700 text-white font-bold py-2.5 px-4 rounded-lg transition duration-200 shadow-md">
+                    Masuk <i class="fa-solid fa-arrow-right-to-bracket ml-2"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MAIN APP VIEW ================= -->
+    <div id="view-app" class="hidden h-screen flex flex-col md:flex-row w-full bg-gray-100">
+        
+        <!-- Sidebar -->
+        <aside id="sidebar" class="bg-pesantren-900 text-white w-64 flex-shrink-0 flex-col transition-transform transform -translate-x-full md:translate-x-0 fixed md:relative z-40 h-full">
+            <div class="h-16 flex items-center justify-center border-b border-pesantren-700 px-4">
+                <i class="fa-solid fa-mosque text-2xl mr-2 text-pesantren-100"></i>
+                <span class="text-lg font-bold tracking-wider">SIM-PONTREN</span>
+            </div>
+            
+            <div class="p-4 flex items-center border-b border-pesantren-700">
+                <div class="w-10 h-10 rounded-full bg-pesantren-600 flex items-center justify-center border-2 border-pesantren-100">
+                    <i class="fa-solid fa-user-tie text-white"></i>
+                </div>
+                <div class="ml-3">
+                    <p id="user-name-display" class="text-sm font-bold">Admin Utama</p>
+                    <p id="user-role-display" class="text-xs text-pesantren-100">Administrator</p>
+                </div>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto py-4">
+                <ul class="space-y-1 px-2" id="nav-menu">
+                    <!-- Nav items will be generated by JS based on role -->
+                </ul>
+            </nav>
+
+            <div class="p-4 border-t border-pesantren-700">
+                <button onclick="handleLogout()" class="w-full flex items-center px-4 py-2 text-sm text-red-200 hover:bg-red-600 hover:text-white rounded-lg transition">
+                    <i class="fa-solid fa-power-off w-5"></i>
+                    <span class="ml-2">Keluar</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Overlay for mobile sidebar -->
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 hidden md:hidden" onclick="toggleSidebar()"></div>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col h-screen overflow-hidden relative">
+            <!-- Header -->
+            <header class="h-16 bg-white shadow-sm flex items-center justify-between px-4 lg:px-6 z-10 flex-shrink-0">
+                <div class="flex items-center">
+                    <button onclick="toggleSidebar()" class="text-gray-500 hover:text-pesantren-600 focus:outline-none md:hidden mr-4">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                    <h2 id="page-title" class="text-xl font-bold text-gray-800">Dashboard</h2>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <button class="text-gray-500 hover:text-pesantren-600 relative">
+                            <i class="fa-regular fa-bell text-xl"></i>
+                            <span class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold border border-white">3</span>
+                        </button>
+                    </div>
+                    <div id="datetime" class="hidden sm:block text-sm text-gray-500 font-medium"></div>
+                </div>
+            </header>
+
+            <!-- Page Contents Container -->
+            <main class="flex-1 overflow-y-auto p-4 lg:p-6 w-full" id="pages-container">
+                
+                <!-- PAGE: DASHBOARD ADMIN -->
+                <div id="page-dashboard-admin" class="page-content fade-in hidden">
+                    <!-- Stat Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100 flex items-center">
+                            <div class="w-12 h-12 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-xl mr-4">
+                                <i class="fa-solid fa-users"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500 font-medium">Total Santri</p>
+                                <h4 class="text-2xl font-bold text-gray-800" id="stat-santri">0</h4>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100 flex items-center">
+                            <div class="w-12 h-12 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl mr-4">
+                                <i class="fa-solid fa-chalkboard-user"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500 font-medium">Total Guru/Ustadz</p>
+                                <h4 class="text-2xl font-bold text-gray-800" id="stat-guru">0</h4>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100 flex items-center">
+                            <div class="w-12 h-12 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center text-xl mr-4">
+                                <i class="fa-solid fa-book-quran"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500 font-medium">Setoran Hafalan (Hari Ini)</p>
+                                <h4 class="text-2xl font-bold text-gray-800">45</h4>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100 flex items-center">
+                            <div class="w-12 h-12 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center text-xl mr-4">
+                                <i class="fa-solid fa-rupiah-sign"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500 font-medium">Pemasukan SPP (Bulan Ini)</p>
+                                <h4 class="text-xl font-bold text-gray-800">Rp 15.4M</h4>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts & Tables Row -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Chart Area -->
+                        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Statistik Kehadiran Bulan Ini</h3>
+                            <div class="relative h-64 w-full">
+                                <canvas id="attendanceChart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <!-- Quick List -->
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex flex-col">
+                            <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Aktivitas Terbaru</h3>
+                            <div class="flex-1 overflow-y-auto">
+                                <ul class="space-y-4">
+                                    <li class="flex items-start">
+                                        <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mr-3 mt-0.5"><i class="fa-solid fa-check text-xs"></i></div>
+                                        <div>
+                                            <p class="text-sm font-semibold text-gray-800">Ahmad Zaki menyetor Hafalan</p>
+                                            <p class="text-xs text-gray-500">Al-Baqarah ayat 1-15 • 10 mnt lalu</p>
+                                        </div>
+                                    </li>
+                                    <li class="flex items-start">
+                                        <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-3 mt-0.5"><i class="fa-solid fa-wallet text-xs"></i></div>
+                                        <div>
+                                            <p class="text-sm font-semibold text-gray-800">Pembayaran SPP Budi diterima</p>
+                                            <p class="text-xs text-gray-500">Rp 500.000 • 45 mnt lalu</p>
+                                        </div>
+                                    </li>
+                                    <li class="flex items-start">
+                                        <div class="w-8 h-8 rounded-full bg-red-100 text-red-600 flex items-center justify-center mr-3 mt-0.5"><i class="fa-solid fa-xmark text-xs"></i></div>
+                                        <div>
+                                            <p class="text-sm font-semibold text-gray-800">Siti Aisyah Absen (Sakit)</p>
+                                            <p class="text-xs text-gray-500">Kelas 10 Putri • 1 jam lalu</p>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PAGE: SANTRI -->
+                <div id="page-santri" class="page-content fade-in hidden">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                        <div class="p-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="relative">
+                                <i class="fa-solid fa-search absolute left-3 top-2.5 text-gray-400"></i>
+                                <input type="text" id="search-santri" onkeyup="filterSantri()" placeholder="Cari nama santri..." class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-pesantren-500 w-full sm:w-64">
+                            </div>
+                            <button onclick="showToast('Fitur Tambah Santri belum terhubung ke database.', 'info')" class="bg-pesantren-600 hover:bg-pesantren-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center justify-center">
+                                <i class="fa-solid fa-plus mr-2"></i> Tambah Santri
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-gray-50 text-gray-600 text-sm border-b">
+                                        <th class="p-4 font-semibold">NIS</th>
+                                        <th class="p-4 font-semibold">Nama Lengkap</th>
+                                        <th class="p-4 font-semibold">Kelas/Asrama</th>
+                                        <th class="p-4 font-semibold">Status</th>
+                                        <th class="p-4 font-semibold text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-santri-body" class="text-sm">
+                                    <!-- Data injected by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PAGE: GURU -->
+                <div id="page-guru" class="page-content fade-in hidden">
+                    <div class="bg-white p-8 rounded-xl shadow-sm border border-gray-100 text-center">
+                        <div class="text-5xl text-gray-300 mb-4"><i class="fa-solid fa-chalkboard-user"></i></div>
+                        <h3 class="text-xl font-bold text-gray-700 mb-2">Manajemen Data Guru</h3>
+                        <p class="text-gray-500 mb-6">Modul ini berisi daftar pengajar, ustadz/ustadzah, dan staf.</p>
+                        <button class="bg-pesantren-600 text-white px-6 py-2 rounded-lg" onclick="showToast('Demo Modul Guru', 'info')">Lihat Demo</button>
+                    </div>
+                </div>
+
+                <!-- PAGE: ABSENSI -->
+                <div id="page-absensi" class="page-content fade-in hidden">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+                        <div class="flex flex-col md:flex-row gap-4 mb-6">
+                            <select class="border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-pesantren-500 flex-1">
+                                <option>Pilih Kelas</option>
+                                <option>10 Putra A</option>
+                                <option>10 Putri A</option>
+                            </select>
+                            <input type="date" class="border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-pesantren-500 flex-1">
+                            <button class="bg-pesantren-600 text-white px-6 py-2 rounded-lg font-semibold" onclick="showToast('Menampilkan data absen...', 'success')">Filter</button>
+                        </div>
+                        <p class="text-center text-gray-500 py-10 border-2 border-dashed rounded-lg">Pilih kelas dan tanggal untuk mulai presensi.</p>
+                    </div>
+                </div>
+
+                <!-- PAGE: HAFALAN -->
+                <div id="page-hafalan" class="page-content fade-in hidden">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                        <div class="p-4 bg-gray-50 border-b flex justify-between items-center">
+                            <h3 class="font-bold text-gray-800">Catatan Setoran Hafalan</h3>
+                            <button onclick="showToast('Buka Form Setoran', 'info')" class="bg-emerald-600 text-white px-3 py-1.5 rounded text-sm"><i class="fa-solid fa-plus mr-1"></i> Entri Baru</button>
+                        </div>
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="text-sm text-gray-600 border-b">
+                                    <th class="p-3">Tanggal</th>
+                                    <th class="p-3">Nama Santri</th>
+                                    <th class="p-3">Surah/Juz</th>
+                                    <th class="p-3">Ayat</th>
+                                    <th class="p-3">Predikat</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b text-sm">
+                                    <
